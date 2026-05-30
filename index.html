@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摩托车骑行俱乐部</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        h1 { text-align: center; padding: 20px 0; color: #ff6b35; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px 0; flex-wrap: wrap; }
+        .tab-btn { padding: 10px 20px; background: #16213e; border: none; color: #eee; cursor: pointer; border-radius: 5px; font-size: 14px; transition: all 0.3s; }
+        .tab-btn.active, .tab-btn:hover { background: #ff6b35; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .card { background: #16213e; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+        .card h2 { margin-bottom: 15px; color: #ff6b35; }
+        form { display: grid; gap: 15px; }
+        .form-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr); gap: 15px; }
+        .form-full { grid-column: 1 / -1; }
+        label { display: block; margin-bottom: 5px; font-size: 14px; color: #aaa; }
+        input, select, button { padding: 10px; border: 1px solid #333; border-radius: 5px; background: #0f3460; color: #eee; font-size: 14px; }
+        input:focus, select:focus { outline: none; border-color: #ff6b35; }
+        button { background: #ff6b35; border: none; cursor: pointer; font-weight: bold; transition: all 0.3s; }
+        button:hover { background: #e55a2b; }
+        .btn-danger { background: #dc3545; }
+        .btn-danger:hover { background: #c82333; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #333; }
+        th { background: #0f3460; color: #ff6b35; }
+        tr:hover { background: rgba(255, 107, 53, 0.1); }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 12px; font-size: 12px; margin-right: 5px; }
+        .badge-offroad { background: #28a745; }
+        .badge-road { background: #007bff; }
+        .badge-cruise { background: #6f42c1; }
+        .badge-street { background: #fd7e14; }
+        .member-checkboxes { display: flex; flex-wrap: wrap; gap: 10px; background: #0f3460; padding: 10px; border-radius: 5px; }
+        .member-checkboxes label { display: flex; align-items: center; gap: 5px; margin: 0; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr); gap: 20px; }
+        .stat-card { background: linear-gradient(135deg, #ff6b35, #e55a2b); padding: 20px; border-radius: 10px; text-align: center; }
+        .stat-card h3 { font-size: 14px; opacity: 0.9; }
+        .stat-card .value { font-size: 36px; font-weight: bold; margin-top: 10px; }
+        .ranking-item { display: flex; align-items: center; padding: 10px; border-bottom: 1px solid #333; }
+        .rank { width: 40px; height: 40px; border-radius: 50%; background: #0f3460; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 15px; }
+        .rank-1 { background: gold; color: #333; }
+        .rank-2 { background: silver; color: #333; }
+        .rank-3 { background: #cd7f32; color: white; }
+        .member-activity-list { max-height: 400px; overflow-y: auto; }
+        .activity-item { padding: 15px; border-bottom: 1px solid #333; }
+        .activity-item:last-child { border-bottom: none; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏍️ 摩托车骑行俱乐部管理系统</h1>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('members')">👥 成员档案</button>
+            <button class="tab-btn" onclick="switchTab('activities')">📅 活动记录</button>
+            <button class="tab-btn" onclick="switchTab('ranking')">🏆 年度排行</button>
+            <button class="tab-btn" onclick="switchTab('history')">📊 个人历史</button>
+        </div>
+
+        <div id="members" class="tab-content active">
+            <div class="card">
+                <h2>添加新成员</h2>
+                <form id="memberForm">
+                    <div class="form-group">
+                        <div>
+                            <label>昵称</label>
+                            <input type="text" id="nickname" required>
+                        </div>
+                        <div>
+                            <label>摩托车品牌型号</label>
+                            <input type="text" id="motorcycle_brand" required>
+                        </div>
+                        <div>
+                            <label>驾龄（年）</label>
+                            <input type="number" id="riding_years" min="0" required>
+                        </div>
+                        <div>
+                            <label>骑行风格</label>
+                            <select id="riding_style" required>
+                                <option value="越野">越野</option>
+                                <option value="公路">公路</option>
+                                <option value="巡航">巡航</option>
+                                <option value="街车">街车</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit">添加成员</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>成员列表</h2>
+                <table id="membersTable">
+                    <thead>
+                        <tr>
+                        <th>ID</th>
+                        <th>昵称</th>
+                        <th>摩托车</th>
+                        <th>驾龄</th>
+                        <th>风格</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="activities" class="tab-content">
+            <div class="card">
+                <h2>创建新活动</h2>
+                <form id="activityForm">
+                    <div class="form-group">
+                        <div>
+                            <label>活动名称</label>
+                            <input type="text" id="activity_name" required>
+                        </div>
+                        <div>
+                            <label>日期</label>
+                            <input type="date" id="activity_date" required>
+                        </div>
+                        <div>
+                            <label>出发地</label>
+                            <input type="text" id="start_location" required>
+                        </div>
+                        <div>
+                            <label>目的地</label>
+                            <input type="text" id="end_location" required>
+                        </div>
+                        <div>
+                            <label>总公里数</label>
+                            <input type="number" id="total_km" step="0.1" min="0" required>
+                        </div>
+                        <div>
+                            <label>天气</label>
+                            <input type="text" id="weather" required>
+                        </div>
+                    </div>
+                    <div class="form-full">
+                        <label>参与成员</label>
+                        <div id="memberCheckboxes" class="member-checkboxes"></div>
+                    </div>
+                    <button type="submit">创建活动</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>活动列表</h2>
+                <div id="activitiesList"></div>
+            </div>
+        </div>
+
+        <div id="ranking" class="tab-content">
+            <div class="card">
+                <h2>年度骑行里程排行榜</h2>
+                <div class="form-group" style="max-width: 200px;">
+                    <div>
+                        <label>选择年份</label>
+                        <select id="rankingYear" onchange="loadRanking()"></select>
+                    </div>
+                </div>
+                <div id="rankingList"></div>
+            </div>
+        </div>
+
+        <div id="history" class="tab-content">
+            <div class="card">
+                <h2>个人里程统计</h2>
+                <div class="form-group" style="max-width: 300px;">
+                    <div>
+                        <label>选择成员</label>
+                        <select id="historyMember" onchange="loadMemberHistory()"></select>
+                    </div>
+                </div>
+                <div id="memberStats" class="hidden">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h3>总骑行里程</h3>
+                            <div class="value" id="totalKm">0</div>
+                            <span>公里</span>
+                        </div>
+                    </div>
+                </div>
+                <h3 style="margin-top: 20px; color: #ff6b35;">活动参与历史</h3>
+                <div id="memberActivities" class="member-activity-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabId === 'activities') { loadMembersForCheckboxes(); loadActivities(); }
+            if (tabId === 'ranking') { initYearSelect(); loadRanking(); }
+            if (tabId === 'history') { loadMembersForHistory(); }
+        }
+
+        async function api(url, options = {}) {
+            const res = await fetch(API_BASE + url, options);
+            return res.json();
+        }
+
+        function getStyleBadge(style) {
+            const styles = { '越野': 'offroad', '公路': 'road', '巡航': 'cruise', '街车': 'street' };
+            return `<span class="badge badge-${styles[style] || 'road'}">${style}</span>`;
+        }
+
+        async function loadMembers() {
+            const members = await api('/api/members');
+            const tbody = document.querySelector('#membersTable tbody');
+            tbody.innerHTML = members.map(m => `
+                <tr>
+                    <td>${m.id}</td>
+                    <td>${m.nickname}</td>
+                    <td>${m.motorcycle_brand}</td>
+                    <td>${m.riding_years} 年</td>
+                    <td>${getStyleBadge(m.riding_style)}</td>
+                    <td><button class="btn-danger" onclick="deleteMember(${m.id})">删除</button></td>
+                </tr>
+            `).join('');
+        }
+
+        async function deleteMember(id) {
+            if (confirm('确定删除该成员？')) {
+                await api(`/api/members/${id}`, { method: 'DELETE' });
+                loadMembers();
+            }
+        }
+
+        const VALID_RIDING_STYLES = ['越野', '公路', '巡航', '街车'];
+
+        document.getElementById('memberForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ridingStyle = document.getElementById('riding_style').value;
+            if (!VALID_RIDING_STYLES.includes(ridingStyle)) {
+                alert('骑行风格必须是：越野、公路、巡航、街车之一');
+                return;
+            }
+            const data = {
+                nickname: document.getElementById('nickname').value,
+                motorcycle_brand: document.getElementById('motorcycle_brand').value,
+                riding_years: parseInt(document.getElementById('riding_years').value),
+                riding_style: ridingStyle
+            };
+            const result = await api('/api/members', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (result.error) {
+                alert(result.error);
+                return;
+            }
+            e.target.reset();
+            loadMembers();
+        });
+
+        async function loadMembersForCheckboxes() {
+            const members = await api('/api/members');
+            const container = document.getElementById('memberCheckboxes');
+            container.innerHTML = members.map(m => `
+                <label><input type="checkbox" value="${m.id}"> ${m.nickname}</label>
+            `).join('');
+        }
+
+        async function loadActivities() {
+            const activities = await api('/api/activities');
+            const container = document.getElementById('activitiesList');
+            container.innerHTML = activities.map(a => `
+                <div class="activity-item">
+                    <h4>${a.name}</h4>
+                    <p>日期: ${a.date} | 路线: ${a.start_location} → ${a.end_location}</p>
+                    <p>里程: ${a.total_km} km | 天气: ${a.weather}</p>
+                    <p>参与成员: ${a.members.map(m => m.nickname).join(', ') || '无'}</p>
+                    <button class="btn-danger" onclick="deleteActivity(${a.id})" style="margin-top: 10px;">删除</button>
+                </div>
+            `).join('');
+        }
+
+        async function deleteActivity(id) {
+            if (confirm('确定删除该活动？')) {
+                await api(`/api/activities/${id}`, { method: 'DELETE' });
+                loadActivities();
+            }
+        }
+
+        document.getElementById('activityForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const totalKm = parseFloat(document.getElementById('total_km').value);
+            if (isNaN(totalKm) || totalKm <= 0) {
+                alert('总公里数必须是大于0的数字');
+                return;
+            }
+            const memberIds = Array.from(document.querySelectorAll('#memberCheckboxes input:checked')).map(i => parseInt(i.value));
+            if (memberIds.length === 0) {
+                alert('请选择参与成员');
+                return;
+            }
+            const data = {
+                name: document.getElementById('activity_name').value,
+                date: document.getElementById('activity_date').value,
+                start_location: document.getElementById('start_location').value,
+                end_location: document.getElementById('end_location').value,
+                total_km: totalKm,
+                weather: document.getElementById('weather').value,
+                member_ids: memberIds
+            };
+            const result = await api('/api/activities', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (result.error) {
+                alert(result.error);
+                return;
+            }
+            e.target.reset();
+            document.getElementById('activity_date').valueAsDate = new Date();
+            loadActivities();
+        });
+
+        function initYearSelect() {
+            const select = document.getElementById('rankingYear');
+            const currentYear = new Date().getFullYear();
+            select.innerHTML = '';
+            for (let y = currentYear; y >= currentYear - 5; y--) {
+                select.innerHTML += `<option value="${y}">${y}年</option>`;
+            }
+        }
+
+        async function loadRanking() {
+            const year = document.getElementById('rankingYear').value;
+            const ranking = await api(`/api/ranking/yearly?year=${year}`);
+            const container = document.getElementById('rankingList');
+            container.innerHTML = ranking.map((r, i) => `
+                <div class="ranking-item">
+                    <div class="rank ${i < 3 ? 'rank-' + (i+1) : ''}">${i + 1}</div>
+                    <div style="flex: 1;">
+                        <strong>${r.nickname}</strong>
+                    </div>
+                    <div style="color: #ff6b35; font-weight: bold;">${r.total_km} km</div>
+                </div>
+            `).join('');
+        }
+
+        async function loadMembersForHistory() {
+            const members = await api('/api/members');
+            const select = document.getElementById('historyMember');
+            select.innerHTML = '<option value="">请选择成员</option>' + members.map(m => `<option value="${m.id}">${m.nickname}</option>`).join('');
+        }
+
+        async function loadMemberHistory() {
+            const memberId = document.getElementById('historyMember').value;
+            if (memberId) {
+                document.getElementById('memberStats').classList.remove('hidden');
+                const stats = await api(`/api/member/stats?member_id=${memberId}`);
+                document.getElementById('totalKm').textContent = stats.total_km.toFixed(1);
+                const activities = await api(`/api/member/activities?member_id=${memberId}`);
+                document.getElementById('memberActivities').innerHTML = activities.length ? activities.map(a => `
+                    <div class="activity-item">
+                        <strong>${a.name}</strong>
+                        <p>${a.date} | ${a.start_location} → ${a.end_location} | ${a.total_km} km | ${a.weather}</p>
+                    </div>
+                `).join('') : '<p>暂无活动记录</p>';
+            } else {
+                document.getElementById('memberStats').classList.add('hidden');
+                document.getElementById('memberActivities').innerHTML = '';
+            }
+        }
+
+        loadMembers();
+        document.getElementById('activity_date').valueAsDate = new Date();
+    </script>
+</body>
+</html>
